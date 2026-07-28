@@ -35,29 +35,4 @@ Portal by itself only proxies players — you also need at least one backend ser
 
 ## Embedding Portal as a library
 
-Portal can also be used directly as a Go library instead of running the prebuilt binary:
-
-```go
-package main
-
-import (
-    "github.com/paroxity/portal"
-    "github.com/sirupsen/logrus"
-)
-
-func main() {
-    log := logrus.New()
-
-    p, err := portal.New(portal.DefaultConfig(), log)
-    if err != nil {
-        log.Fatalf("Failed to create portal: %v", err)
-    }
-
-    defer p.Close()
-
-    // Portal is now running and accepting connections
-    select {}
-}
-```
-
-This is the same entry point the bundled binary uses, so anything documented in [[Configuration]], [[Event Bus]], and [[Admin Console]] applies equally here.
+Portal can also be used directly as a Go library instead of running the prebuilt binary — see [[Library Usage]] for the full `portal.Options`/`portal.New` API, a minimal working example, and how the socket server, health checker, clustering, and metrics pieces plug in around it.

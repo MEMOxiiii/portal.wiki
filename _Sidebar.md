@@ -9,7 +9,8 @@
 - [Socket Protocol](Socket-Protocol)
 - [Client Libraries](Client-Libraries)
 
-**Operating Portal**
+**Embedding Portal**
+- [Library Usage](Library-Usage)
 - [Event Bus](Event-Bus)
 - [Admin Console](Admin-Console)
 - [Clustering](Clustering)

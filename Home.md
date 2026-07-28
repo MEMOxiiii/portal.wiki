@@ -16,6 +16,7 @@ This build targets Bedrock protocol **1001** (game version **1.26.30**).
 | Configure `config.json` (ports, TLS, whitelist, health checks, etc.) | [[Configuration]] |
 | Understand how Portal sits between players and backend servers | [[Network Architecture]] |
 | Integrate your own server software with Portal | [[Socket Protocol]] |
+| Embed Portal as a Go library instead of running the binary | [[Library Usage]] |
 | Wire your own code into Portal as a Go library | [[Event Bus]] |
 | Manage a running proxy (kick, transfer, drain) | [[Admin Console]] |
 | Run more than one Portal instance behind the same network | [[Clustering]] |
