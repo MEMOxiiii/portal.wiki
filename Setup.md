@@ -46,28 +46,32 @@ Open `config.json` and set `network.communication.secret` to a real value (anyth
 
 This is the password your backend server(s) use to authenticate with Portal — don't leave it empty, and don't reuse it anywhere else. Full field reference: [[Configuration]].
 
-Leave `network.address` (`:19132`, where players connect) and `network.transport` (`"nethernet"`, the default — see [[NetherNet Transport]]) as they are for now. Start Portal again so it picks up the secret.
+Leave `network.address` (`:19132`, where players connect) as it is for now.
+
+### NetherNet vs RakNet
+
+`network.transport` controls what players connect over — `"nethernet"` is the default. If you'd rather use the classic RakNet transport instead (no firewall/STUN setup needed for a LAN-only or already-working setup), set:
+
+```json
+"network": {
+  "transport": "raknet"
+}
+```
+
+With `"raknet"`, `network.nethernet.*` is ignored entirely and Portal behaves exactly like a traditional Bedrock proxy. Sticking with `"nethernet"` (the default) is recommended for anything reachable from outside the machine Portal runs on, but read [[NetherNet Transport]] first — it needs a firewall rule and usually a STUN server to actually work outside `localhost`.
+
+Start Portal again so it picks up the secret (and transport choice, if you changed it).
 
 ## Step 3 — Connect a backend server
 
-This is the one step that's different per platform — pick yours:
+This is the one step that's different per platform — pick yours, then follow that library's **own** documentation for the exact setup (it'll ask for the same four things: Portal's address, Portal's socket port, the shared secret from Step 2, and this server's own address):
 
-- **Dragonfly** → [PortalDF](https://github.com/MEMOxiiii/PortalDF), a Go library:
-  ```go
-  portaldf.Enable(srv, portaldf.Config{
-      ProxyAddress:  "127.0.0.1",        // wherever Portal is running
-      SocketPort:    19131,               // network.communication.address's port
-      Secret:        "change-me-to-something-real", // must match Step 2 exactly
-      ServerName:    "Hub1",              // this server's name on the proxy
-      ServerAddress: "127.0.0.1:19132",   // this server's own address, not Portal's
-  })
-  ```
-  One call, added to `main()` after `srv.Listen()`. See PortalDF's own README for the full example.
-- **PocketMine-MP** → drop [PortalPM](https://github.com/MEMOxiiii/PortalPM) into `plugins/` and set the matching values in its config.
-- **GeyserMC** → drop [Portal-GeyserMC](https://github.com/MEMOxiiii/Portal-GeyserMC) into Geyser's `extensions/` and configure the same way.
-- **Anything else** → implement [[Socket Protocol]] directly, or use one of the libraries above as a reference.
+- **Dragonfly** → [PortalDF](https://github.com/MEMOxiiii/PortalDF) — see its own [Wiki](https://github.com/MEMOxiiii/PortalDF/wiki) for the full setup and configuration reference.
+- **PocketMine-MP** → [PortalPM](https://github.com/MEMOxiiii/PortalPM) — drop into `plugins/` and configure.
+- **GeyserMC** → [Portal-GeyserMC](https://github.com/MEMOxiiii/Portal-GeyserMC) — drop into Geyser's `extensions/` and configure.
+- **Anything else** → implement [[Socket Protocol]] directly, using one of the libraries above as a reference implementation.
 
-Whichever you pick, the four values that matter are the same: Portal's address, Portal's socket port, the shared secret from Step 2, and this server's own address (**not** Portal's — the backend's real listening address, e.g. `"127.0.0.1:19132"` if it's a different port than Portal, or any address on a different machine).
+The one value worth calling out here, since it trips people up regardless of platform: the address you give the backend library is **this server's own** listening address, not Portal's — e.g. `"127.0.0.1:19132"` if it's on a different port than Portal, or a different machine's address entirely. If the backend also runs NetherNet, see [[Backend Transports]] for how that address's format changes.
 
 Start (or restart) the backend server. Portal's own log should show it authenticate and register:
 

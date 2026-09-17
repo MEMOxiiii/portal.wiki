@@ -10,7 +10,7 @@ Backend servers integrate with Portal's [[Socket Protocol]] through a client lib
 
 **NukkitX / PowerNukkitX** support is planned; **EndstoneMC (BDS)** is experimental and not guaranteed due to BDS limitations — use [Portal-GeyserMC](https://github.com/MEMOxiiii/Portal-GeyserMC) as a workaround to connect BDS-based servers in the meantime.
 
-All of the above (and any custom integration) must speak socket protocol version `3` to register with a current Portal — see [[Socket Protocol]]. PortalDF `v0.0.8`+ additionally supports registering as a NetherNet backend (`Config.Transport`), with local validation that catches a mismatched `ServerAddress` before it ever reaches Portal — see [[Backend Transports]].
+All of the above (and any custom integration) must speak socket protocol version `3` to register with a current Portal — see [[Socket Protocol]]. Whether a given library supports registering as a NetherNet backend (vs. RakNet only) depends on that library's own version — check its own docs/wiki (linked in the table above) for what it supports and how to configure it; [[Backend Transports]] here covers what Portal itself does once a server registers either way.
 
 ## No library for your platform?
 

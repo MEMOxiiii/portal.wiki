@@ -15,38 +15,14 @@ Get this wrong and Portal rejects the registration immediately with a clear erro
 
 ## Two independent configs that must be kept in sync by hand
 
-This is the single most common mistake when switching a backend to `nethernet`, so it gets its own section. There are **two separate config files**, and neither reads the other:
+This is the single most common mistake when switching a backend to `nethernet`, so it gets its own section. There are **two separate things**, and neither reads the other:
 
-1. **The backend server's own config** decides whether it actually runs a NetherNet listener at all (for Dragonfly: `config.toml`'s `[Network] Transport` and `[Network.NetherNet]` block).
-2. **The client library's config** (for Dragonfly: [PortalDF](https://github.com/MEMOxiiii/PortalDF)'s `Config.Transport` / `Config.ServerAddress`) decides what Portal is *told* to dial.
+1. **The backend server's own config** decides whether it actually runs a NetherNet listener at all, and at what address.
+2. **The client library's config** decides what `Address`/`Transport` Portal is *told* to dial via `RegisterServer`.
 
-If they disagree — say, the server only started a RakNet listener but the client library told Portal `nethernet` anyway — nothing errors at startup. Portal will simply try to reach an endpoint that isn't there, and health checks will silently mark the server unhealthy.
+If they disagree — say, the server only started a RakNet listener but the client library told Portal `nethernet` anyway — nothing errors at startup. Portal will simply try to reach an endpoint that isn't there, and health checks will silently mark the server unhealthy until it's fixed.
 
-**Worked example, one Dragonfly instance running NetherNet only:**
-
-`config.toml` (Dragonfly's own listener config — note `Address` here is a **bare `host:port`**, not a URL):
-```toml
-[Network]
-  Address = ":19132"
-  Transport = ["nethernet"]      # or ["raknet"], or both: ["raknet", "nethernet"]
-  [Network.NetherNet]
-    Address = ""                 # "" reuses Network.Address (TCP; doesn't collide with RakNet's UDP)
-    UDPPorts = "19137"           # must be unique on this host — see NetherNet-Transport's udp_ports section
-```
-
-`main.go` (PortalDF's config — note `ServerAddress` here **is** a full URL):
-```go
-portaldf.Enable(srv, portaldf.Config{
-	ProxyAddress:  "127.0.0.1",
-	SocketPort:    19131,
-	Secret:        "your-secret",
-	ServerName:    "Hub2",
-	ServerAddress: "http://127.0.0.1:19132", // URL, matching Network(.NetherNet).Address above
-	Transport:     portaldf.TransportNetherNet,
-})
-```
-
-Two config files, two different formats, describing the same one endpoint. PortalDF (from `v0.0.8`) validates its own side locally before ever connecting to Portal, so a mismatched `ServerAddress`/`Transport` pair fails fast with a clear local error instead of Portal rejecting it later — but it still can't see across into Dragonfly's own `config.toml`, so the two must be kept consistent by hand regardless of library version.
+Both halves need to agree on the same address, in the format each side actually expects (a backend server's own listener config almost always wants a bare `host:port`, never a URL — only `RegisterServer.Address`, the value Portal itself is told, uses the full URL form for `nethernet`). For the concrete fields and a worked example on a specific platform, see that platform's own documentation — e.g. [PortalDF's Wiki](https://github.com/MEMOxiiii/PortalDF/wiki) for Dragonfly, which walks through both halves side by side. This page only covers what Portal itself does with `Address`/`Transport` once it receives them.
 
 ## `udp_ports` collisions across Portal and its own backends
 

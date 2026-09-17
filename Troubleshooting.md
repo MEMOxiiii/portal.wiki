@@ -40,11 +40,11 @@ Same root cause as above, just surfacing from the health checker instead of regi
 
 ### `ServerAddress is invalid: http://host:port` (on the Dragonfly backend's own log, during a transfer)
 
-This is the *opposite* mistake from the one above, in the *other* config file: Dragonfly's own `config.toml`, under `[Network.NetherNet]`, has `Address` set to a full URL (`"http://..."`) instead of a bare `"host:port"` (or empty string). `Network.NetherNet.Address` is a raw TCP bind address for Dragonfly's own listener, not a URL — only PortalDF's `ServerAddress` (a *different* config, in a *different* file) should have the `http://` prefix. See [[Backend Transports]]'s worked example for the two side by side.
+This is the *opposite* mistake from the one above, in the *other* config: Dragonfly's own `config.toml`, under `[Network.NetherNet]`, has `Address` set to a full URL (`"http://..."`) instead of a bare `"host:port"` (or empty string). `Network.NetherNet.Address` is a raw TCP bind address for Dragonfly's own listener, not a URL — only the value your client library sends as `RegisterServer.Address` should have the `http://` prefix. See [[Backend Transports]]'s address format section, and your client library's own docs (e.g. [PortalDF's Wiki](https://github.com/MEMOxiiii/PortalDF/wiki) for Dragonfly) for a worked example with both side by side.
 
-### `invalid configuration, not connecting: ServerAddress must be ...` (PortalDF, before even attempting to connect)
+### A client library reports an invalid-configuration error before even attempting to connect
 
-PortalDF (from `v0.0.8`) validates `Transport`/`ServerAddress` locally before connecting, specifically so this class of mistake surfaces immediately in your own server's log instead of a confusing failure deep inside Portal later. Fix the two fields to match, per [[Backend Transports]].
+Some client libraries (check that library's own docs for which) validate their own `Transport`/address config locally before ever contacting Portal, specifically so this class of mistake surfaces immediately in your own server's log instead of a confusing failure deep inside Portal later. Fix the two fields to match, per [[Backend Transports]].
 
 ### `unsupported protocol version` right after upgrading
 
