@@ -8,6 +8,15 @@ On first run, Portal generates a `config.json` file. Here's the full reference.
 {
   "network": {
     "address": ":19132",
+    "transport": "nethernet",
+    "nethernet": {
+      "tls": {
+        "cert_file": "",
+        "key_file": ""
+      },
+      "ice_servers": [],
+      "udp_ports": "19133"
+    },
     "flush_rate_ms": 20,
     "communication": {
       "address": ":19131",
@@ -82,7 +91,11 @@ On first run, Portal generates a `config.json` file. Here's the full reference.
 
 | Key | Description | Default |
 |:---|:---|:---|
-| `network.address` | Address players connect to (`ip:port`) | `:19132` |
+| `network.address` | Address players connect to. Meaning depends on `network.transport` — see [[NetherNet Transport]] | `:19132` |
+| `network.transport` | Player-facing transport: `nethernet` (default, official) or `raknet` (legacy UDP). See [[NetherNet Transport]] for what changes between the two | `nethernet` |
+| `network.nethernet.tls.cert_file` / `network.nethernet.tls.key_file` | Optional PEM cert/key to serve the NetherNet signaling endpoint over HTTPS instead of plain HTTP. Only used when `network.transport` is `nethernet` | `""` / `""` |
+| `network.nethernet.ice_servers` | STUN/TURN servers offered to players for WebRTC NAT traversal, as `[{"urls": [...], "username": "", "password": ""}]`. Only used when `network.transport` is `nethernet` — see [[NetherNet Transport]] | `[]` |
+| `network.nethernet.udp_ports` | UDP port, or `"min-max"` range, used for the actual WebRTC game connection. **Must be unique on the host** — it can't be shared with RakNet's port, Portal's own default, or any backend server's own NetherNet listener running on the same machine. See [[NetherNet Transport]] | `"19133"` |
 | `network.flush_rate_ms` | Maximum client-bound packet buffering delay. Lower values reduce relay latency but increase CPU and network writes; `0` uses gophertunnel's default. | `20` |
 | `network.communication.address` | Socket API address for backend servers — see [[Socket Protocol]] | `:19131` |
 | `network.communication.secret` | Authentication secret (must match backend configs) | `""` |
@@ -106,7 +119,7 @@ On first run, Portal generates a `config.json` file. Here's the full reference.
 | `security.rate_limit.enabled` | Reject an IP once it connects too frequently | `true` |
 | `security.rate_limit.window_seconds` | Size of the sliding window connection attempts are counted over | `10` |
 | `security.rate_limit.max_attempts` | Max connection attempts allowed per IP within the window | `5` |
-| `health_check.enabled` | Periodically RakNet-ping registered servers and skip unreachable ones in load balancing | `true` |
+| `health_check.enabled` | Periodically ping registered servers (RakNet unconnected ping, or an HTTP `/v1/join` request for a NetherNet backend — see [[Backend Transports]]) and skip unreachable ones in load balancing | `true` |
 | `health_check.interval_seconds` | How often, in seconds, every registered server is pinged | `10` |
 | `health_check.timeout_seconds` | How long to wait for a ping response before counting it as failed | `3` |
 | `health_check.failure_threshold` | Consecutive failed pings before a server is marked unhealthy | `3` |
@@ -124,6 +137,7 @@ On first run, Portal generates a `config.json` file. Here's the full reference.
 
 ## Notes
 
+- **NetherNet setup** (firewall/port-forwarding, STUN/TURN, TLS for the signaling endpoint) is its own page — see [[NetherNet Transport]] before deploying `network.transport: "nethernet"` (the default) anywhere reachable from outside its own host.
 - **Server groups & weight** aren't configured here — they're set per-server when a backend registers itself over the socket API (`RegisterServer`'s `Group` and `Weight` fields). `routing.default_group`/`routing.fallback_groups` only control which group(s) *new, ungrouped* players are routed into. See [[Socket Protocol]] for details.
 - **Draining** a server is also done at runtime, either via the socket API (`SetServerDraining`) or the [[Admin Console]] (`drain <server> [on|off]`) — there's no static config for it.
 - Enabling `cluster.enabled` requires a reachable Redis instance; see [[Clustering]] for what clustering does and doesn't cover.

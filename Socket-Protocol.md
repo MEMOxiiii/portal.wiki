@@ -9,7 +9,7 @@ Backend servers talk to Portal over a binary TCP protocol on `network.communicat
 - **Strings:** varuint32 length prefix + UTF-8 bytes
 - **UUIDs:** 16 bytes (big-endian)
 - **Integers:** little-endian
-- **Protocol version:** `2` (`packet.ProtocolVersion`, in `socket/packet/id.go`). The proxy rejects a client whose `AuthRequest.Protocol` doesn't match this exactly — bump it on both sides if you ever fork the wire format.
+- **Protocol version:** `3` (`packet.ProtocolVersion`, in `socket/packet/id.go`). The proxy rejects a client whose `AuthRequest.Protocol` doesn't match this exactly — bump it on both sides if you ever fork the wire format. Version `3` added `RegisterServer.Transport`; a proxy on `3` rejects any client still sending `2` with `AuthResponseUnsupportedProtocol`, so upgrade the proxy and every backend library together.
 
 A connection must send `AuthRequest` before any other packet is accepted; packets that require auth get an `AuthResponse{Status: AuthResponseUnauthenticated}` back instead of being processed until then.
 
@@ -33,7 +33,7 @@ A connection must send `AuthRequest` before any other packet is accepted; packet
 |:---|:---|:---|:---|
 | `0x00` | AuthRequest | Server → Proxy | Authenticate with secret and register a connection name |
 | `0x01` | AuthResponse | Proxy → Server | Authentication result |
-| `0x02` | RegisterServer | Server → Proxy | Register server address, legacy-auth flag, group and weight |
+| `0x02` | RegisterServer | Server → Proxy | Register server address, transport, legacy-auth flag, group and weight |
 | `0x03` | TransferRequest | Server → Proxy | Request player transfer |
 | `0x04` | TransferResponse | Proxy → Server | Transfer result |
 | `0x05` | PlayerInfoRequest | Server → Proxy | Query player XUID/IP |
@@ -50,7 +50,9 @@ Each packet's exact fields live under `socket/packet/` in the source, one file p
 
 ### RegisterServer
 
-Fields: `Address` (string, `ip:port`), `LegacyAuth` (bool — PocketMine-based servers need `true`, GeyserMC/Dragonfly need `false`), `Group` (string, may be empty), `Weight` (uint32, `0` treated as `1`).
+Fields: `Address` (string), `Transport` (string, `"raknet"` or `"nethernet"`; empty is treated as `"raknet"`), `LegacyAuth` (bool — PocketMine-based servers need `true`, GeyserMC/Dragonfly need `false`), `Group` (string, may be empty), `Weight` (uint32, `0` treated as `1`).
+
+`Address`'s format depends on `Transport`: a `"host:port"` pair for `"raknet"`, or the full URL of the server's own NetherNet signaling endpoint (e.g. `"http://host:port"`) for `"nethernet"`. The proxy validates this at registration time and rejects a mismatch (e.g. a bare `"host:port"` with `Transport: "nethernet"`) immediately with a clear error, rather than accepting it and failing later inside a health check or a transfer. See [[Backend Transports]] for the full picture, including the Dragonfly-side config this must be kept in sync with.
 
 The server's registered *name* is **not** part of this packet — it's the `Name` the connection already authenticated with in `AuthRequest`.
 
@@ -95,7 +97,7 @@ Clustering only answers "is this player online, and where" across proxies — it
 If you're writing a new client library rather than using an existing one:
 
 1. Open a TCP connection to `network.communication.address` (add TLS if `network.communication.tls.enabled`).
-2. Send `AuthRequest{Protocol: 2, Secret: <configured secret>, Name: <your server's unique name>}` and wait for `AuthResponse`.
-3. Send `RegisterServer` with your server's `Address`, `LegacyAuth`, `Group`, and `Weight`.
+2. Send `AuthRequest{Protocol: 3, Secret: <configured secret>, Name: <your server's unique name>}` and wait for `AuthResponse`.
+3. Send `RegisterServer` with your server's `Address`, `Transport`, `LegacyAuth`, `Group`, and `Weight`.
 4. Handle `TransferRequest`... actually — `TransferRequest` is sent *by* servers, not to them; the packets your client needs to be ready to *receive* from the proxy are `AuthResponse`, `TransferResponse`, `PlayerInfoResponse`, `ServerListResponse`, `FindPlayerResponse`, `UpdatePlayerLatency`, and `DisconnectPlayer`.
 5. Reuse the framing/marshal logic in `socket/packet/` (via `packet.NewPool()`, `Header.Read`/`Write`) as a reference implementation rather than re-deriving the wire format by hand — see [[Client Libraries]] for existing implementations to read alongside this page.

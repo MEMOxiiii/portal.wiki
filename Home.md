@@ -15,6 +15,8 @@ This build targets Bedrock protocol **1001** (game version **1.26.30**).
 | Download and run Portal for the first time | [[Installation]] |
 | Configure `config.json` (ports, TLS, whitelist, health checks, etc.) | [[Configuration]] |
 | Understand how Portal sits between players and backend servers | [[Network Architecture]] |
+| Set up NetherNet properly (firewall, STUN/TURN, TLS) or troubleshoot a connection issue | [[NetherNet Transport]] |
+| Mix RakNet and NetherNet backend servers on one proxy | [[Backend Transports]] |
 | Integrate your own server software with Portal | [[Socket Protocol]] |
 | Embed Portal as a Go library instead of running the binary | [[Library Usage]] |
 | Wire your own code into Portal as a Go library | [[Event Bus]] |
@@ -36,6 +38,8 @@ This build targets Bedrock protocol **1001** (game version **1.26.30**).
 
 ## Key features
 
+- **NetherNet by default** — Bedrock's official WebRTC transport, the same one Bedrock Dedicated Server exposes with `transport=nethernet`; RakNet is still available as a per-proxy fallback ([[NetherNet Transport]])
+- **Mixed backend transports** — RakNet and NetherNet backend servers can sit side by side behind one proxy, each declaring its own transport ([[Backend Transports]])
 - **Zero-downtime transfers** between backend servers, no reconnects
 - **Multi-platform** — mix PocketMine, Dragonfly, GeyserMC (and more) on one network
 - **TCP socket API** for integrating any server software ([[Socket Protocol]])
@@ -45,7 +49,7 @@ This build targets Bedrock protocol **1001** (game version **1.26.30**).
 - **Admin console** — `players`, `servers`, `kick`, `transfer`, `drain` ([[Admin Console]])
 - **Clustering** via Redis for cross-proxy player lookups ([[Clustering]])
 - **Server groups, weighted load balancing, and draining** ([[Configuration]], [[Socket Protocol]])
-- **Health checking** — real RakNet pings pull hung/crashed servers out of rotation automatically
+- **Health checking** — transport-aware pings pull hung/crashed servers out of rotation automatically
 - **Prometheus metrics** endpoint
 - **Graceful shutdown** on SIGINT/SIGTERM
 

@@ -50,7 +50,9 @@ For the full picture — resource packs, the socket server, health checking, clu
 ```go
 type Options struct {
 	Logger       internal.Logger        // defaults to logrus.New() if nil
-	Address      string                 // "ip:port" players connect to
+	Address      string                 // address players connect to; meaning depends on Transport
+	Transport    portal.Transport       // TransportNetherNet (default) or TransportRakNet
+	NetherNet    portal.NetherNetOptions // TLS, ICE servers, UDP port(s) — only used when Transport is TransportNetherNet
 	ListenConfig minecraft.ListenConfig // MOTD, resource packs, flush rate, etc.
 	LoadBalancer session.LoadBalancer   // defaults to NewSplitLoadBalancer(registry)
 	Whitelist    session.Whitelist      // defaults to a disabled SimpleWhitelist
@@ -60,13 +62,13 @@ type Options struct {
 func New(opts Options) *Portal
 ```
 
-`New` fills in defaults for any zero-valued field and returns a ready-to-`Listen` `*Portal`. Unlike some constructors elsewhere in the codebase, it never returns an error.
+`New` fills in defaults for any zero-valued field and returns a ready-to-`Listen` `*Portal`. Unlike some constructors elsewhere in the codebase, it never returns an error. Leaving `Transport` empty defaults to `TransportNetherNet` — see [[NetherNet Transport]] for what `NetherNetOptions` controls and what it takes to actually run it outside of `localhost`.
 
 ### `*Portal` methods
 
 | Method | Purpose |
 |:---|:---|
-| `Listen() error` | Starts the RakNet listener on `Options.Address` |
+| `Listen() error` | Starts the player listener on `Options.Address`, using `Options.Transport` |
 | `Accept() (*session.Session, error)` | Blocks for the next fully-connected player, already passed through `IPGuard`/`Whitelist` and load balanced onto a backend. Call this in a loop. |
 | `Disconnect(conn *minecraft.Conn, message string) error` | Disconnects a raw `minecraft.Conn`; empty `message` sends straight to the player list instead of a disconnect screen |
 | `Close() error` | Closes the listener. Does **not** disconnect already-connected sessions — do that yourself first (see the shutdown pattern below) |
@@ -154,7 +156,7 @@ checker := server.NewHealthChecker(
 go checker.Start(context.Background())
 ```
 
-Pings every registered server with a real RakNet unconnected ping on the configured interval; after `failureThreshold` consecutive failures a server is marked unhealthy (and both load balancers stop sending it new players) until a ping succeeds again. Backs `health_check.*` in [[Configuration]].
+Pings every registered server on the configured interval — a real RakNet unconnected ping for a `TransportRakNet` server, or an HTTP `GET` of `/v1/join` for a `TransportNetherNet` one (see [[Backend Transports]]) — and after `failureThreshold` consecutive failures marks it unhealthy (both load balancers stop sending it new players) until a ping succeeds again. Backs `health_check.*` in [[Configuration]].
 
 ## Clustering (`cluster` package)
 

@@ -10,6 +10,8 @@ Backend servers integrate with Portal's [[Socket Protocol]] through a client lib
 
 **NukkitX / PowerNukkitX** support is planned; **EndstoneMC (BDS)** is experimental and not guaranteed due to BDS limitations — use [Portal-GeyserMC](https://github.com/MEMOxiiii/Portal-GeyserMC) as a workaround to connect BDS-based servers in the meantime.
 
+All of the above (and any custom integration) must speak socket protocol version `3` to register with a current Portal — see [[Socket Protocol]]. PortalDF `v0.0.8`+ additionally supports registering as a NetherNet backend (`Config.Transport`), with local validation that catches a mismatched `ServerAddress` before it ever reaches Portal — see [[Backend Transports]].
+
 ## No library for your platform?
 
 If your server software isn't listed, implement the [[Socket Protocol]] directly — it's a small binary TCP protocol (auth, register, transfer, player info, server list, find-player, latency, draining). Each library above is a reference implementation of the same protocol in a different language, so they're a good starting point to read if you're writing a new one.

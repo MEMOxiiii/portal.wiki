@@ -2,8 +2,10 @@
 
 Portal exposes two listeners:
 
-- **Player listener** (`network.address`, default `:19132`) — the Bedrock RakNet address players connect to.
+- **Player listener** (`network.address`, default `:19132`) — where players connect. Its transport is **NetherNet** (Bedrock's WebRTC-based transport) by default, or RakNet if `network.transport` is set to `"raknet"`. Either way it's a single address; see [[NetherNet Transport]] for what actually changes underneath.
 - **Socket API listener** (`network.communication.address`, default `:19131`) — a TCP socket backend servers connect to, to register themselves and talk to the proxy. See [[Socket Protocol]].
+
+Backend servers are independent of the player listener's transport: each one declares **its own** transport (RakNet or NetherNet) when it registers, and Portal dials each accordingly. A single Portal instance can front a mix of RakNet-only, NetherNet-only, and dual-transport backends at the same time — see [[Backend Transports]].
 
 ```
                          ┌──────────────────────┐
