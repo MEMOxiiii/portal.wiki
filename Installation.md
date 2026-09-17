@@ -31,6 +31,10 @@ Then start Portal again to pick up the changes.
 
 Players connect over **NetherNet** by default (`network.transport: "nethernet"`) — if this is anything other than a `localhost` test, read [[NetherNet Transport]] before going further, particularly the firewall and STUN/TURN sections. Set `network.transport` to `"raknet"` instead if you need the classic UDP transport.
 
+## Upgrading an existing deployment
+
+If you're upgrading a Portal binary that predates NetherNet support, **check your existing `config.json` before restarting**. Its `"transport"` key doesn't exist yet on an old config file, and Portal fills in missing keys with current defaults — which now means the player listener silently switches from RakNet to NetherNet on next start, with no warning, unless you explicitly add `"transport": "raknet"` (under `"network"`) to keep the old behavior. See [[NetherNet Transport]] before deciding either way; NetherNet needs a UDP port opened (see its firewall section) that a RakNet-only deployment never required.
+
 ## Connecting a backend server
 
 Portal by itself only proxies players — you also need at least one backend server running a Portal client library so it can register itself and accept transfers. See [[Client Libraries]] for the available options (PocketMine-MP, Dragonfly, GeyserMC), or [[Socket Protocol]] if you're integrating custom server software directly.

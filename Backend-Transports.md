@@ -40,6 +40,10 @@ Dialing a NetherNet backend hits a real quirk in how gophertunnel validates logi
 
 Portal resolves this with a small signaling proxy (`session/nethernet_dial.go`) that dials using the doubled-port form (so `ClientData.ServerAddress` validates correctly server-side) while transparently rewriting every signal it sends and receives back to the clean URL underneath, so the actual HTTP requests still reach the right place. This is entirely internal to Portal's dialing code — it has no effect on `RegisterServer.Address`, which stays the clean URL form described above.
 
+## Known limitation: health checks can't see past a NetherNet server's signaling process
+
+A `nethernet` server's health check (`GET /v1/join`) is answered directly by the signaling endpoint itself, unconditionally, regardless of whether the actual Bedrock game server behind it is still running — this is how the underlying protocol defines that route, not something Portal controls. A backend whose game process has crashed or hung but whose signaling process is still up will keep reporting healthy. This is a real gap compared to a RakNet server's unconnected ping, which does reach the actual game listener. There's no code-level fix available from Portal's side; if this matters for your deployment, have the backend process itself monitor its own game loop and exit (taking the signaling endpoint down with it) rather than relying solely on Portal's health check to catch a hang.
+
 ## Stability
 
 Mixed-transport transfers (RakNet↔RakNet, RakNet↔NetherNet, NetherNet↔RakNet, NetherNet↔NetherNet) have been tested extensively across multiple backend servers with no failures after the initial connection settles — but that testing has so far been on a local network. Treat a first real-world, public-facing NetherNet backend deployment the same way you'd treat any other significant infrastructure change: roll it out to one server first and watch it for a while before switching everything over.
