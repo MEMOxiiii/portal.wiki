@@ -12,6 +12,7 @@ This build targets Bedrock protocol **1001** (game version **1.26.30**).
 
 | If you want to... | Go to |
 |:---|:---|
+| Go from zero to a working proxy with one backend connected | [[Setup]] |
 | Download and run Portal for the first time | [[Installation]] |
 | Configure `config.json` (ports, TLS, whitelist, health checks, etc.) | [[Configuration]] |
 | Understand how Portal sits between players and backend servers | [[Network Architecture]] |

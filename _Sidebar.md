@@ -1,6 +1,7 @@
 **[Home](Home)**
 
 **Getting started**
+- [Setup](Setup)
 - [Installation](Installation)
 - [Configuration](Configuration)
 - [Network Architecture](Network-Architecture)
